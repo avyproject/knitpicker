@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knitpicker</title><meta name="description" content="An ugly sweater that nags stores until you get your refund.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chango&display=swap">
+<style>
+:root{--red:#d3122a;--deep:#8f0a1c;--green:#0c7a43;--gold:#ffc928;--pink:#ff6fae;--ink:#2a1016;--paper:#fffdf6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color-scheme:light;color:var(--ink);font:17px/1.5 'Atkinson Hyperlegible',Verdana,sans-serif;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M0 1l8 7v6L0 7zM16 1L8 8v6l8-7z' fill='%23117f4a'/%3E%3Cpath d='M0 7l8 7M16 7l-8 7' stroke='%23085c31'/%3E%3C/svg%3E")}
+h1,h2,p{margin:0}h1,h2{font-family:Chango,'Arial Black',sans-serif;font-weight:400;line-height:1.05}
+main{max-width:1240px;margin:auto;padding:0 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 44px}
+.lights{display:flex;justify-content:space-around;height:46px;border-top:5px solid #063f22;overflow:hidden}
+.lights i{width:15px;height:25px;border-radius:50% 50% 50% 50%/35% 35% 65% 65%;background:var(--c);border-top:7px solid #063f22;margin-top:-3px;animation:b 1.8s steps(1) infinite;animation-delay:var(--d)}
+@keyframes b{50%{filter:brightness(.55)}}
+.me{position:sticky;top:8px;align-self:start;text-align:center}
+h1{font-size:clamp(42px,6.2vw,78px);color:var(--gold);-webkit-text-stroke:2px var(--deep);paint-order:stroke;text-shadow:4px 4px 0 var(--deep)}
+.me>p{color:#fff;font-size:19px;font-weight:700;margin:6px auto 0;max-width:34ch}
+.knit{position:relative;max-width:560px;margin:4px auto 0}canvas{display:block;width:100%}
+.eye{position:absolute;width:13.5%;aspect-ratio:1;border-radius:50%;background:#fff;border:3px solid var(--ink);top:29%;overflow:hidden}.eye b{position:absolute;width:46%;height:46%;border-radius:50%;background:var(--ink);left:27%;top:27%;transform:translate(var(--x,0),var(--y,0))}
+.eye::after{content:"";position:absolute;left:-10%;right:-10%;height:var(--lid,30%);top:0;background:var(--gold);border-bottom:3px solid var(--ink)}
+.say{position:relative;background:var(--paper);border:4px solid var(--ink);border-radius:26px;padding:13px 20px;font-size:18px;font-weight:700;max-width:480px;margin:0 auto;box-shadow:6px 6px 0 var(--deep)}.say::before{content:"";position:absolute;top:-19px;left:50%;border:10px solid transparent;border-top:0;border-bottom:17px solid var(--ink);margin-left:-10px}
+.right{padding-top:20px;display:grid;gap:28px;align-content:start}
+.tag{background:var(--paper);border-radius:8px;padding:24px 26px 26px;position:relative;box-shadow:0 6px 0 #063f22}
+.tag::before{content:"";position:absolute;left:50%;top:-14px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--gold);border:7px solid var(--red)}
+.tag.now{outline:6px solid var(--gold)}.tag.won{background:#ffe3ef}
+h2{font-size:25px;margin-bottom:8px;overflow-wrap:anywhere}
+textarea,input{width:100%;font:17px/1.45 inherit;font-family:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:6px;padding:11px 13px}textarea{min-height:120px;resize:vertical}
+button{font:700 17px 'Atkinson Hyperlegible',Verdana,sans-serif;min-height:48px;padding:0 20px;border:3px solid var(--ink);border-radius:40px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ink)}button:active{transform:translateY(4px);box-shadow:none}button.b{background:var(--gold);color:var(--ink)}button.c{background:#fff;color:var(--ink)}button:disabled{opacity:.55;cursor:wait}
+button.t{background:none;border:0;box-shadow:none;color:var(--ink);text-decoration:underline;padding:0 8px}
+:focus-visible{outline:4px solid #1769ff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;align-items:center}
+.small{font-size:15px;margin-top:10px}label{font-weight:700;display:block;margin-bottom:5px}
+.due{display:flex;align-items:baseline;gap:12px;margin:2px 0 6px}.due b{font:400 46px/1 Chango,'Arial Black',sans-serif;color:var(--red)}
+.letter{border:3px dashed var(--red);border-radius:6px;padding:16px 18px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff}
+.letter strong{display:block;margin-bottom:10px}
+.ask{display:flex;gap:10px;margin-top:6px}.ask input{flex:1}.gap{background:#ffeeb0;border-radius:6px;padding:14px 16px;margin-top:14px}
+details{margin-top:16px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}summary::before{content:"+";margin-right:8px}details[open] summary::before{content:"–"}
+.log p{white-space:pre-wrap;overflow-wrap:anywhere;border-left:5px solid var(--green);padding:2px 0 2px 13px;margin-bottom:12px;font-size:16px}
+#err{background:var(--ink);color:#fff;padding:12px 18px;border-radius:6px;position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;z-index:5}
+footer{grid-column:1/-1;color:#fff;font-size:15px;max-width:80ch}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:0 14px 50px}.me{position:static}.knit{max-width:420px}.right{padding-top:8px}.tag{padding:22px 17px}}
+@media(prefers-reduced-motion:reduce){.lights i{animation:none}}
+</style></head><body>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<main><section class="me"><h1>Knitpicker</h1><p>The ugly sweater that nags stores until you get your refund.</p>
+<div class="knit" id="knit"><canvas id="cv" width="1120" height="1060" role="img" aria-label="A loud knitted sweater with judging button eyes"></canvas><div class="eye" style="left:34%"><b></b></div><div class="eye" style="left:52.5%"><b></b></div></div>
+<div class="say" id="say" role="status">Tell me what the store did.</div></section>
+<section class="right"><form class="tag" id="new"><h2>What went wrong?</h2><label for="note">Tell it like you would tell a friend</label>
+<textarea id="note" maxlength="2000" required placeholder="What you bought, from where, when it arrived, what is wrong with it"></textarea>
+<div class="row"><button id="go">Pick at it</button><button type="button" class="c" id="demo">Try the cracked blender</button></div>
+<p class="small">Leave out card numbers and passwords. I write the letters; you send them.</p></form>
+<div id="cases" style="display:grid;gap:34px"></div></section>
+<footer id="foot"></footer></main><p id="err" role="alert" hidden></p>
+<script>{
+const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null&&x!==false));return e};
+const pad=n=>String(n).padStart(2,'0'),D=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const nice=d=>new Date(d+'T12:00').toLocaleDateString('en',{day:'numeric',month:'long'});
+$('lights').innerHTML=[...Array(26)].map((_,i)=>`<i style="--c:${['#ffc928','#ff6fae','#35d0ff','#ff4b3a'][i%4]};--d:-${i%3*.6}s"></i>`).join('');
+let S={cases:[],brain:{}},busy=false;
+
+// The sweater: 80 x 76 stitches. The hem unravels as the closest deadline gets near.
+const W=80,H=76,cx=$('cv').getContext('2d'),P={r:'#d3122a',g:'#0fa05a',y:'#ffc928',w:'#fff8e6',p:'#ff6fae',b:'#2fb9ea',k:'#2a1016'};
+const F={K:'101110100110101',N:'101111111101101',I:'111010010010111',T:'111010010010010',P:'110101110100100',C:'111100100100111',E:'111100110100111',R:'110101110101101'};
+const tree=['....g....','...ggg...','..ggygg..','.gpggggg.','ggggbggyg','....y....'],cash=['..y..','.yyy.','y.y..','.yyy.','..y.y','.yyy.','..y..'],deer=['k.k....','.kk....','.ww....','www....','.wwwwww','..wwwww','..w...w','..w...w'];
+const inBody=(x,y)=>x>=20&&x<60&&y>=5&&!(y<13&&((x-40)/9)**2+((y-5)/8)**2<1);
+const inArm=(x,y)=>{const m=x<40?x:79-x,c=18-(y-6)*.27;return y>=6+Math.max(0,(20-m)*.3)&&y<61&&Math.abs(m-c)<6.3&&m<20.5};
+const col=(x,y)=>{const m=Math.min(x,79-x);
+ if(!inBody(x,y)){if(y>54)return y%2?P.y:P.p;return [P.r,P.r,P.w,P.g,P.g,P.w,P.r,P.r,P.p,P.y][(y+(m%4<2?0:1))%10]}
+ if(y<16&&((x-40)/12)**2+((y-5)/11)**2<1)return x%2?P.y:P.p;
+ if(y>=19&&y<36)return (x+y)%9===0?P.w:P.y;
+ if(y>=38&&y<43){const t='KNITPICKER',i=Math.floor((x-20)/4),j=(x-20)%4;return j<3&&t[i]&&F[t[i]][(y-38)*3+j]==='1'?P.w:P.r}
+ if(y===36||y===44)return x%4<2?P.w:P.g;if(y===37||y===43)return P.r;
+ const spr=(a,y0,gap,o,bg)=>{const w=a[0].length+gap,q=((x-20+o)%w+w)%w;return P[a[y-y0]?.[q]]||bg};
+ if(y>=46&&y<52)return spr(tree,46,2,1,P.w);if(y===45||y===52)return P.w;
+ if(y>=54&&y<61)return spr(cash,54,3,1,P.g);if(y===53||y===61)return P.g;
+ if(y>=63&&y<71)return spr(deer,63,3,0,P.b);if(y===62||y===71)return P.b;
+ if(y>71)return x%2?P.r:P.y;return P.r};
+const knit=(cut,won)=>{const a=1120/W,b=1060/H*.93;cx.clearRect(0,0,1120,1060);
+ const V=(x,y,c)=>{const X=x*a,Y=y*b+6;for(const s of[0,1]){cx.beginPath();const o=s?X+a:X,m=X+a/2;cx.moveTo(o,Y);cx.lineTo(m,Y+b*.62);cx.lineTo(m,Y+b*1.5);cx.lineTo(o,Y+b*.88);cx.closePath();cx.fillStyle=c;cx.fill();cx.fillStyle=s?'#0000002e':'#ffffff1f';cx.fill();cx.strokeStyle='#0000003d';cx.lineWidth=1;cx.stroke()}};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const B=inBody(x,y);if(B&&y>=H-cut-(cut?(x*7%5):0))continue;if(B||inArm(x,y))V(x,y,col(x,y))}
+ if(cut){let Y=(H-cut-3)*b;cx.strokeStyle='#5a0713';cx.lineCap='round';for(const [w,c]of[[13,'#5a0713'],[8,P.r]]){cx.lineWidth=w;cx.strokeStyle=c;cx.beginPath();cx.moveTo(500,Y);for(let i=0;i<7;i++)cx.quadraticCurveTo(470+i*42+(i%2?60:-20),Y+(1030-Y)*(i+.5)/7,500+i*46,Y+(1030-Y)*(i+1)/7);cx.stroke()}
+  cx.fillStyle=P.r;cx.beginPath();cx.arc(850,1000,54,0,7);cx.fill();cx.strokeStyle='#5a0713';cx.lineWidth=3;for(let i=-3;i<4;i++){cx.beginPath();cx.ellipse(850,1000,54,Math.abs(i)*15+4,.6,0,7);cx.stroke()}}
+ for(let i=0;i<Math.min(won,8);i++){const X=[345,775,488,632][i%4],Y=i>3?785:235+(i%4>1?55:0);for(let k=0;k<70;k++){const t=k*2.4,R=4*Math.sqrt(k);cx.fillStyle=['#fff','#ffd7e8',P.p][k%3];cx.beginPath();cx.arc(X+Math.cos(t)*R,Y+Math.sin(t)*R,9,0,7);cx.fill()}}};
+const mood=()=>{const o=S.cases.filter(c=>c.status==='open'),l=o.filter(c=>!c.sent&&c.plan.left!==null).map(c=>c.plan.left),m=l.length?Math.min(...l):99,won=S.cases.filter(c=>c.status==='won').length;
+ knit(m>14?0:Math.max(3,Math.round((14-Math.max(0,m))*1.1)+3),won);
+ $('knit').style.setProperty('--lid',o.some(c=>['now','late'].includes(c.plan.urgency))?'4%':won&&!o.length?'48%':'30%')};
+addEventListener('pointermove',e=>{document.querySelectorAll('.eye').forEach(n=>{const r=n.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y)||1,k=Math.min(1,d/200)*r.width*.22;n.firstChild.style.setProperty('--x',x/d*k+'px');n.firstChild.style.setProperty('--y',y/d*k+'px')})});
+
+const oops=m=>{$('err').textContent=m;$('err').hidden=false;clearTimeout(oops.t);oops.t=setTimeout(()=>$('err').hidden=true,6000)};
+const api=async(m,p='',b,wait)=>{if(busy)return false;busy=true;if(wait)$('say').textContent=wait;document.querySelectorAll('button').forEach(x=>x.disabled=true);let ok=false;
+ try{const r=await fetch('/api/cases'+p,{method:m,headers:{'x-today':D(),...(m==='GET'?{}:{'content-type':'application/json'})},body:m==='GET'?undefined:JSON.stringify(b||{})}),j=await r.json();if(!r.ok)throw Error(j.error);S=j;ok=true}catch(e){oops(e.message==='Failed to fetch'?'I cannot reach my needles. Check your connection.':e.message)}
+ busy=false;document.querySelectorAll('button').forEach(x=>x.disabled=false);draw();return ok};
+const btn=(t,c,f)=>el('button',{type:'button',className:c,textContent:t,onclick:f});
+const copy=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Select the text to copy it'}setTimeout(()=>b.textContent='Copy letter',1800)};
+const head=(p,c)=>p.left===null||c.sent||c.status!=='open'?null:el('div',{className:'due'},el('b',{textContent:Math.abs(p.left)}),el('span',{textContent:p.left<0?`day${p.left===-1?'':'s'} past the return deadline (${nice(p.due)})`:`day${p.left===1?'':'s'} left to return it, until ${nice(p.due)}`}));
+const card=c=>{const p=c.plan,u='/'+c.id,n=el('article',{className:`tag ${p.urgency}`});
+ n.append(el('h2',{textContent:(c.item||'Mystery item').replace(/^./,x=>x.toUpperCase())+(c.store?`, ${c.store}`:'')}),...[head(p,c)].filter(Boolean),el('p',{textContent:c.ready==='reply'?c.verdict:p.say}));
+ const m=c.missing[0];if(c.status==='open'&&m&&!c.sent){const id='q'+c.id,i=el('input',{id,type:['arrived','bought'].includes(m.key)?'date':m.key==='window'?'number':'text',max:m.key==='window'?'366':D(),min:m.key==='window'?'1':'',maxLength:240}),f=el('form',{className:'gap'},Object.assign(el('label',{textContent:m.ask}),{htmlFor:id}),el('div',{className:'ask'},i,el('button',{className:'b',textContent:'Add'})),el('p',{className:'small',textContent:'A support agent will ask you this. Answer it first and you skip a round.'}));f.onsubmit=e=>{e.preventDefault();if(i.value.trim())api('POST',u+'/fact',{key:m.key,value:i.value},'Threading that in.')};n.append(f)}
+ if(c.status==='open'&&c.draft){const t=`${c.draft.subject}\n\n${c.draft.body}`,cp=btn('Copy letter','',()=>copy(t,cp));n.append(el('div',{className:'letter'},el('strong',{textContent:c.draft.subject}),c.draft.body),el('div',{className:'row'},cp,btn('I sent it','b',()=>api('POST',u+'/sent'))))}
+ if(c.status==='open'&&c.sent&&!c.ready&&S.today>=c.next)n.append(el('div',{className:'row'},btn('Write the follow-up','',()=>api('POST',u+'/nudge',{},'Sharpening the needles.'))));
+ if(c.status==='open'&&c.sent){const id='r'+c.id,ta=el('textarea',{id,maxLength:4000,placeholder:'Paste what the store wrote'}),f=el('form',{},Object.assign(el('label',{textContent:'Did they answer?'}),{htmlFor:id}),ta,el('div',{className:'row'},el('button',{className:c.ready?'c':'',textContent:'Read it for me'})));f.style.marginTop='20px';f.onsubmit=e=>{e.preventDefault();if(ta.value.trim())api('POST',u+'/reply',{text:ta.value},'Reading between the stitches.')};n.append(f,el('div',{className:'row'},btn('I got what I wanted','b',()=>api('POST',u+'/close',{won:true})),btn('Drop it','t',()=>api('POST',u+'/close',{won:false}))))}
+ const lg=el('div',{className:'log'},...c.log.map(x=>el('p',{textContent:`${{you:'You told me',letter:'You sent',store:'The store wrote'}[x.who]}, ${nice(x.on)}\n${x.text}`})));
+ n.append(el('details',{},el('summary',{textContent:'Paper trail'}),lg,btn('Delete this case','t',()=>api('DELETE',u))));return n};
+const draw=()=>{const rank={now:0,late:1,soon:2,calm:3,won:4},c=[...S.cases].sort((a,b)=>rank[a.plan.urgency]-rank[b.plan.urgency]);$('cases').replaceChildren(...c.map(card));
+ const t=c[0];$('say').textContent=!t?'Tell me what the store did.':t.ready==='reply'?t.verdict:(c.filter(x=>x.status==='open').length>1?`${t.item||'Mystery item'}: `:'')+t.plan.say;
+ $('foot').textContent=(S.brain.connector&&S.brain.left?'My reading and writing run through a Sprites connector to a language model, so there is no API key on this machine.':'I am working from my built-in rules right now, without a language model.')+' Your cases stay on this Sprite, tied to your browser, and are deleted after 30 days without use. Knitpicker helps you write; it does not give legal advice.';mood()};
+$('new').onsubmit=async e=>{e.preventDefault();if(await api('POST','',{text:$('note').value},'Hmm. Let me pick at this.')){$('note').value='';if(innerWidth<861)$('cases').firstChild.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+$('demo').onclick=()=>{const d=new Date(Date.now()-9*864e5);$('note').value=`The blender from Kettle & Co arrived ${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})} with a cracked jar. Order KC-4471, $64.99. They have a 14-day return policy and I want a refund.`;$('note').focus()};
+draw();api('GET');
+}</script></body></html>

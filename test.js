@@ -1,0 +1,31 @@
+const test = require('node:test'), eq = require('assert').strict, A = require('./agent');
+const T = '2026-12-30', N = 'The blender from Kettle & Co arrived Dec 22 with a cracked jar. Order KC-4471, $64.99. They have a 14-day return policy and I want a refund.';
+test('reads a messy note', () => { const c = A.readPlain(N, T); eq.equal(c.item, 'blender'); eq.equal(c.store, 'Kettle & Co'); eq.equal(c.order, 'KC-4471'); eq.equal(c.price, '$64.99'); eq.equal(c.arrived, '2026-12-22'); eq.equal(c.window, 14); eq.equal(c.kind, 'broken'); eq.equal(c.want, 'refund'); });
+test('deadline and gaps', () => { const c = A.readPlain(N, T); eq.equal(A.deadline(c), '2027-01-05'); eq.equal(A.missing(c).length, 0); eq.equal(A.plan({ ...c, stage: 0 }, T).left, 6); });
+test('a date later than today belongs to last year', () => { eq.equal(A.findDate('Dec 31', '2027-01-02'), '2026-12-31'); eq.equal(A.findDate('Feb 30', T), ''); eq.equal(A.findDate('3 days ago', T), '2026-12-27'); });
+test('sorts replies', () => { eq.equal(A.sortReply('Unfortunately we cannot refund this item.'), 'refused'); eq.equal(A.sortReply('Please send a photo of the jar.'), 'asks'); eq.equal(A.sortReply('Your refund has been processed.'), 'agreed'); eq.equal(A.sortReply('We value your feedback.'), 'stalling'); });
+test('throws away invented facts', async () => {
+  const lie = async (s, u) => /Improve/.test(u) ? { subject: 'Refund', body: 'Hello, please refund order KC-4471 for $99.99 at once, as your manager promised me on the phone yesterday.' } : { order: 'XX-1', price: '$99.99', window: 90, store: 'Kettle & Co' };
+  const c = await A.readCase(N, T, lie); eq.equal(c.order, 'KC-4471'); eq.equal(c.price, '$64.99'); eq.equal(c.window, 14);
+  c.stage = 0; eq.equal((await A.polish(A.letter(c, T), c, T, lie)).by, 'rules');
+});
+test('keeps an honest rewrite', async () => { const c = { ...A.readPlain(N, T), stage: 0 }, base = A.letter(c, T); const p = await A.polish(base, c, T, async () => ({ subject: 'Refund for order KC-4471', body: 'Hello, my blender arrived with a cracked jar. Order KC-4471, $64.99. Please confirm a refund by 2 January 2027.' })); eq.equal(p.by, 'model'); });
+test('letters climb the ladder', () => { const c = { ...A.readPlain(N, T), sent: '2026-12-26', first: '2026-12-26' }; eq.match(A.letter({ ...c, stage: 1 }, T).body, /26 December 2026/); eq.match(A.letter({ ...c, stage: 2 }, T).body, /supervisor/); });
+test('server: whole case, privacy, limits, connector', async () => {
+  const os = require('os'), fs = require('fs'), http = require('http');
+  let calls = 0; const gw = http.createServer((q, r) => { calls++; let b = ''; q.on('data', x => b += x).on('end', () => { eq.equal(q.headers.authorization, undefined); r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ choices: [{ message: { content: '```json\n{"sort":"refused"}\n```' } }] })); }); });
+  await new Promise(r => gw.listen(0, r));
+  Object.assign(process.env, { DATA_DIR: fs.mkdtempSync(os.tmpdir() + '/knit-'), GATEWAY_BASE: `http://127.0.0.1:${gw.address().port}/openrouter/conn`, VISITOR_CALLS: '4' });
+  const s = require('./server'); await new Promise(r => s.listen(0, r)); const u = `http://127.0.0.1:${s.address().port}`; let ck;
+  const go = async (m, p, b, cookie = ck) => { const r = await fetch(u + '/api/cases' + p, { method: m, headers: { ...(b ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) }, body: b && JSON.stringify(b) }); ck ||= r.headers.get('set-cookie')?.split(';')[0]; return [r.status, await r.json()]; };
+  await go('GET', ''); let [c, j] = await go('POST', '', { text: N }); eq.equal(c, 200); const id = j.cases[0].id; eq.ok(calls > 0);
+  eq.equal((await go('GET', '', null, 'sid=' + 'a'.repeat(32)))[1].cases.length, 0);
+  eq.equal((await go('POST', `/${id}/nudge`, {}))[0], 400);
+  [, j] = await go('POST', `/${id}/sent`, {}); eq.equal(j.cases[0].stage, 1);
+  [, j] = await go('POST', `/${id}/reply`, { text: 'Unfortunately this is final sale.' }); eq.match(j.cases[0].draft.body, /policy wording/);
+  eq.equal(j.brain.left, 0); const before = calls; await go('POST', '', { text: 'The lamp from Foo is broken' }); eq.equal(calls, before);
+  eq.equal((await go('POST', '', { text: 'x'.repeat(2001) }))[0], 400);
+  [, j] = await go('POST', `/${id}/close`, { won: true }); eq.equal(j.cases.find(x => x.id === id).plan.urgency, 'won');
+  eq.equal((await fetch(u + '/../server.js')).status, 404);
+  s.close(); s.closeAllConnections(); gw.close(); gw.closeAllConnections();
+});
