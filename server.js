@@ -6,7 +6,7 @@ fs.mkdirSync(DATA, { recursive: true });
 
 // Brain: a Sprites connector. The gateway adds the credential, so no key ever exists here.
 let base = process.env.GATEWAY_BASE || '', looked = 0;
-const LIST = process.env.GATEWAY_LIST || 'https://api.sprites.dev/v1/gateway/list';
+const LIST = process.env.GATEWAY_LIST || 'http://sprite.internal/v1/gateway/list';
 async function connector() {
   if (base || Date.now() - looked < 6e4) return base;
   looked = Date.now();
@@ -14,7 +14,7 @@ async function connector() {
     const r = await fetch(LIST, { signal: AbortSignal.timeout(4000) });
     if (r.ok) (function dig(o) {
       if (base || !o || typeof o !== 'object') return;
-      if (typeof o.gateway_base_url === 'string' && /^https:\/\/api\.sprites\.dev\/v1\/gateway\/openrouter\//.test(o.gateway_base_url)) base = o.gateway_base_url;
+      if (typeof o.gateway_base_url === 'string' && /^(http:\/\/sprite\.internal|https:\/\/api\.sprites\.dev)\/v1\/gateway\/openrouter\//.test(o.gateway_base_url)) base = o.gateway_base_url;
       else Object.values(o).forEach(dig);
     })(await r.json());
   } catch {}

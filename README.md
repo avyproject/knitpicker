@@ -9,7 +9,7 @@ The letters follow customer support habits: one request, all the facts, a date t
 ## How it uses Sprites
 
 - **A home that remembers.** Each visitor's cases are files on the Sprite's disk. The Sprite can sleep, and a request wakes it with everything in place.
-- **A brain without a key.** Reading and rewriting go through the OpenRouter Sprites connector. The app finds it with `GET /v1/gateway/list` and sends no credential, because the gateway adds it.
+- **A brain without a key.** Reading and rewriting go through the OpenRouter Sprites connector. The app finds it with `GET http://sprite.internal/v1/gateway/list` and sends no credential, because the gateway adds it.
 - **Works when the brain is out.** If the connector is missing, fails or reaches its daily limit, plain rules take over.
 
 ## What the model may not do
@@ -32,7 +32,7 @@ On a Sprite:
 
 ```sh
 git clone https://github.com/avyproject/knitpicker && cd knitpicker
-sprite-env services create web --cmd node --args server.js --dir "$PWD" --http-port 8080
+sprite-env service register http --port 8080 --protocol http -- sh -c "cd $PWD && exec node server.js"
 ```
 
 Then add an OpenRouter connector in the Fly.io dashboard (paste your key there, never here), allow this Sprite to use it, and make the Sprite's URL public.
