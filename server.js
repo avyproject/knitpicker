@@ -22,19 +22,24 @@ async function connector() {
 }
 const used = { day: '', all: 0, by: new Map() };
 const left = sid => { const d = new Date().toISOString().slice(0, 10); if (used.day !== d) Object.assign(used, { day: d, all: 0, by: new Map() }); return Math.max(0, Math.min(DAILY - used.all, PER - (used.by.get(sid) || 0))); };
+// Free models sometimes think out loud or answer with nothing. Ask for JSON, and ask twice at most.
+const pick = t => { try { const o = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); return o && typeof o === 'object' ? o : null; } catch { return null; } };
 const brain = sid => async (system, user) => {
   const b = await connector();
-  if (!b || !left(sid)) return null;
-  used.all++; used.by.set(sid, (used.by.get(sid) || 0) + 1);
-  try {
-    const r = await fetch(b.replace(/\/$/, '').replace(/\/(api\/)?v1$/, '') + (process.env.CHAT_PATH || '/v1/chat/completions'), {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(25000),
-      body: JSON.stringify({ model: MODEL, max_tokens: 900, temperature: 0.2, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
-    });
-    if (!r.ok) { console.error('connector', r.status); return null; }
-    const t = (await r.json()).choices?.[0]?.message?.content || '';
-    return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
-  } catch (e) { console.error('connector', e.name); return null; }
+  for (let i = 0; b && i < 2 && left(sid); i++) {
+    used.all++; used.by.set(sid, (used.by.get(sid) || 0) + 1);
+    try {
+      const r = await fetch(b.replace(/\/$/, '').replace(/\/(api\/)?v1$/, '') + (process.env.CHAT_PATH || '/v1/chat/completions'), {
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ model: MODEL, max_tokens: 3000, temperature: 0.2, reasoning: { effort: 'low', exclude: true }, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+      });
+      if (!r.ok) { console.error('connector', r.status); if (r.status === 429 || r.status < 500) return null; continue; }
+      const d = await r.json(), m = d.choices?.[0], o = pick(m?.message?.content || '');
+      if (o) return o;
+      console.error('connector unreadable', d.model, m?.finish_reason, (m?.message?.content || '').length); // never the text itself
+    } catch (e) { console.error('connector', e.name); if (e.name === 'TimeoutError') return null; }
+  }
+  return null;
 };
 
 const file = sid => path.join(DATA, sid + '.json');
